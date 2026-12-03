@@ -1,0 +1,410 @@
+/* shell:begin · 由 tools/sync-shell.js 生成，别手改（改 tools/shell/ 里的源） */
+:root{
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --fs:12px;
+  --bg:#05070a;
+  --line:#1c2432;
+  --txt:#c8d6de;
+  --dim:#5b6b80;
+  --hi:#6f7bff;
+  --hi-track:rgba(111,123,255,0.22);
+  --btn-bg:#0d0f12;
+  --btn-hi:#171a1d;
+  --btn-line:#3b4451;
+  --btn-on:#101323;
+  --hint-b:#97a6b4;
+  --r-xs:5px;
+  --panel:rgba(10,14,19,.94);   /* 原来是 .68 + blur(9px)。模糊全屏滤镜在核显上每帧都要重算，去掉后靠加深底色保证可读 */
+  --panel-w:214px;
+  --panel-w-sm:172px;
+  --brand-ink:#e6ecff;
+  --stat-ink:#cfdae6;
+  --topbar-a:rgba(5,7,10,.94);
+  --topbar-b:rgba(5,7,10,.66);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+
+body{font-family:var(--mono); color:var(--txt); font-size:var(--fs); -webkit-user-select:none;user-select:none; -webkit-tap-highlight-color:transparent;}
+
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg)}
+body{line-height:1.5}
+
+#cv{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+#ui{position:fixed;inset:0;pointer-events:none}
+
+#topbar{position:absolute;top:0;left:0;right:0; display:flex;align-items:center;gap:18px;flex-wrap:wrap; padding:12px 20px 22px;font-size:11px;letter-spacing:.13em; background:linear-gradient(180deg,var(--topbar-a) 0%,var(--topbar-b) 55%,transparent 100%);}
+#brand{color:var(--brand-ink);font-weight:700;letter-spacing:.22em;font-size:12px}
+#brand em{font-style:normal;color:var(--hi);font-weight:400;letter-spacing:.1em}
+.stat{display:flex;align-items:baseline;gap:6px;color:var(--dim)}
+.stat b{color:var(--stat-ink);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+
+#panel{position:absolute;top:52px;right:14px;width:var(--panel-w); max-height:calc(100% - 74px); pointer-events:auto;overflow-y:auto;overscroll-behavior:contain; background:var(--panel); border:1px solid var(--line);border-radius:10px;padding:11px 11px 13px; display:flex;flex-direction:column;gap:10px; box-shadow:0 20px 50px -26px #000;}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+.grp{display:flex;flex-direction:column;gap:6px}
+.t{font-size:9.5px;letter-spacing:.2em;color:var(--dim);margin:0}
+.row{display:flex;gap:5px;flex-wrap:wrap}
+
+button{font:inherit;font-size:11px;color:var(--txt);letter-spacing:.02em; background:var(--btn-bg);border:1px solid var(--line);border-radius:var(--r-xs); padding:6px 8px;cursor:pointer;flex:1;white-space:nowrap; transition:background .12s,border-color .12s,color .12s;}
+button:hover{background:var(--btn-hi);border-color:var(--btn-line)}
+button:active{transform:translateY(1px)}
+button.on{background:var(--btn-on);border-color:var(--hi);color:#f6f8ff; box-shadow:0 0 0 1px var(--glow), 0 0 14px -5px var(--hi);}
+
+.sl{display:flex;align-items:center;gap:7px}
+.sl label{width:34px;color:var(--dim);font-size:10.5px;flex:none}
+.sl .v{width:30px;text-align:right;color:var(--txt); font-size:10px;font-variant-numeric:tabular-nums;flex:none;}
+input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none; height:14px;background:transparent;cursor:pointer;margin:0;}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--hi-track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%; background:var(--hi);margin-top:-4.5px;box-shadow:0 0 8px -1px var(--hi);}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--hi-track)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--hi)}
+
+#hint{position:absolute;left:20px;bottom:12px;font-size:10.5px; color:var(--dim);opacity:.82;letter-spacing:.04em;line-height:1.8;pointer-events:none;}
+#hint b{color:var(--hint-b);font-weight:500}
+
+.langbar{position:fixed;left:100px;bottom:18px;z-index:60;pointer-events:auto}
+@media (max-width:640px){
+#panel{width:var(--panel-w-sm);right:8px;top:46px}
+#hint{display:none}
+}
+/* shell:end */
+
+/* ── 以下只属于 emlab ─────────────────────────────────────── */
+
+/* 面板里的数字列比壳里宽：会出现 −1.2×10⁻⁶ 这种长值 */
+.sl .v{width:44px}
+
+/* 顶栏那排读数：标签 + 值 + 单位，组内紧、组间松（只有 emlab 有） */
+.probe{margin-left:auto;display:flex;align-items:baseline;gap:20px;color:#4e5c6d;white-space:nowrap}
+.probe .g{display:flex;align-items:baseline;gap:5px}
+.probe .k{color:#39485a;letter-spacing:.1em}
+.probe b{color:#a9c3ff;font-weight:500;font-variant-numeric:tabular-nums}
+.probe .u{color:#39485a}
+/* 鼠标世界坐标：从 .probe 里独立出来，窄屏也不隐藏 */
+.coord{display:flex;align-items:baseline;gap:5px;color:#4e5c6d;white-space:nowrap;flex:none}
+.coord .k{color:#39485a;letter-spacing:.1em}
+.coord b{color:#a9c3ff;font-weight:500;font-variant-numeric:tabular-nums}
+.coord .u{color:#39485a}
+/* 坐标每帧都在变，负号和小数位会让宽度跳。固定住。 */
+#rX,#rY{display:inline-block;min-width:3.4em;text-align:right}
+.coord .g{display:flex;align-items:baseline;gap:6px}
+
+/* 面板里的小字注释 */
+.note{margin:2px 0 0;font-size:9.5px;line-height:1.65;color:#3f4d5d;letter-spacing:.02em}
+.note b{color:#6b7c8e;font-weight:500}
+
+/* 窄屏：顶栏那排读数太挤，只留品牌（面板宽度、提示行由壳处理） */
+@media (max-width:640px){
+  .probe{display:none}
+}
+
+#ctx{
+  pointer-events:auto;
+  position:fixed;display:none;z-index:50;min-width:190px;padding:9px 10px;
+  background:rgba(10,15,21,.97);border:1px solid #2a3a4d;border-radius:8px;
+  box-shadow:0 16px 40px rgba(0,0,0,.7),0 0 0 1px rgba(111,123,255,.16);
+  font-size:11px;color:#c6d3e2;
+}
+#ctx.on{display:block}
+#ctx .ch{font-size:10px;letter-spacing:.14em;color:#5b6b80;margin-bottom:7px}
+#ctx .sl{display:flex;align-items:center;gap:7px;margin:5px 0}
+#ctx .sl label{width:52px;color:#8ea3bb;font-size:10.5px}
+#ctx .sl input[type=range]{flex:1;height:14px;accent-color:#6f7bff}
+#ctx .sl .v{width:52px;text-align:right;color:#8f9bff;font-variant-numeric:tabular-nums;background:#101822;border:1px solid #22303f;border-radius:4px;padding:2px 4px;font:inherit;font-size:10.5px}
+#ctx .btns{display:flex;gap:6px;margin-top:8px}
+#ctx button{
+  flex:1;font:inherit;font-size:11px;padding:5px 6px;border-radius:5px;cursor:pointer;
+  background:#131a24;border:1px solid #24313f;color:#b8c9da;
+}
+#ctx button:hover{background:#1b2531;border-color:#33465c}
+#ctx button.del{background:#2a1216;border-color:#5c2430;color:#ff9aa8}
+#ctx button.del:hover{background:#3a171d;border-color:#8a3444}
+/* 直接挂在 #ctx 下的按钮（背景场菜单的「编程…」「清空全部」）要独占一整行。
+   原来只有 flex:1，但那在非 flex 容器里无效，按钮缩成文字宽度，
+   看着像没生效。.btns 里的按钮不受这条影响（它们不是 #ctx 的直接子元素）。 */
+#ctx > button{display:block;width:100%;box-sizing:border-box}
+
+
+
+/* 数字输入框：和滑块并排，宽度随内容走 */
+input.num{
+  font:inherit;font-size:11px;line-height:1;padding:3px 4px;border-radius:4px;
+  background:transparent;border:1px solid transparent;
+  color:#8f9bff;text-align:right;font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield;appearance:textfield;
+  transition:background .12s,border-color .12s;
+}
+input.num::-webkit-outer-spin-button,input.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input.num:hover{background:rgba(111,123,255,.07);border-color:rgba(111,123,255,.22)}
+input.num:focus{outline:none;background:rgba(8,12,18,.9);border-color:rgba(111,123,255,.55);color:#c6d3ff}
+.sl input.num{min-width:26px}
+
+.cap { font: 10px/1.45 ui-monospace, monospace; color: #7f8aa3;
+       letter-spacing: .04em; margin: -2px 0 8px; min-height: 2.9em; }
+
+/* ── 左上角场景下拉 ── */
+#presetBar{ position:absolute;top:52px;left:14px;width:150px;pointer-events:auto;
+  display:flex;flex-direction:column;gap:6px; }
+#presetBtn{ text-align:left;padding:7px 9px;font-size:11px;letter-spacing:.06em; }
+#presetBtn b{ float:right;font-weight:400;opacity:.55 }
+#presetList{ display:none;flex-direction:column;gap:4px;
+  background:rgba(10,14,19,.86);
+  border:1px solid #1c2432;border-radius:8px;padding:6px;
+  box-shadow:0 18px 40px -22px #000; }
+#presetList.on{ display:flex }
+#presetList button{ flex:none;text-align:left;padding:6px 8px }
+#presetList button.del{ color:#c98d8d;border-color:#3a2226 }
+#presetBar .cap{ margin:0;font:10px/1.45 ui-monospace,monospace;color:#66788a;
+  letter-spacing:.02em;max-width:210px; }
+
+/* ── 面板折叠分组 ── */
+details.grp{ display:block }
+details.grp > summary{
+  list-style:none;cursor:pointer;user-select:none;
+  font-size:9.5px;letter-spacing:.2em;color:#4a5b6c;
+  padding:3px 0;display:flex;align-items:center;gap:6px;
+  transition:color .12s;
+}
+details.grp > summary::-webkit-details-marker{ display:none }
+details.grp > summary::after{ content:'▾'; margin-left:auto;font-size:9px;
+  opacity:.5;transition:transform .15s }
+details.grp[open] > summary::after{ transform:rotate(180deg) }
+details.grp[open] > summary{ color:#8fa2b3 }
+details.grp > summary:hover{ color:#a9bccd }
+details.grp > *:not(summary){ margin-top:6px }
+
+.sub{font-size:9px;letter-spacing:.16em;color:#3d4c5c;margin:2px 0 -1px}
+.note2{font:9.5px/1.4 ui-monospace,monospace;color:#4a5b6c;margin:2px 0 0}
+
+/* ── 使用说明 ── */
+#helpBtn{
+  position:fixed;left:16px;bottom:16px;z-index:120;
+  pointer-events:auto;cursor:pointer;
+  padding:7px 13px;font:11px/1 ui-monospace,Consolas,monospace;letter-spacing:.1em;
+  color:#9fb0c8;background:rgba(14,20,28,.88);
+  border:1px solid #24303f;border-radius:7px;
+  
+}
+#helpBtn:hover{color:#e6eefc;border-color:#3a5070;background:rgba(28,40,56,.95);}
+
+/* 语言切换：贴在使用说明按钮右边，垂直居中对齐。
+   #helpBtn 占 left:16 + 宽约 76（4 个汉字 44 + 字距 4.4 + 内边距 26 + 边框 2）→ 92，
+   再留 8px 间距 ⇒ left:100px。
+   竖直方向：说明按钮 27px 高、这里 23px 高，两者都从 bottom 起算，
+   所以 bottom = 16 + (27 − 23)/2 = 18px。 */
+.langbar{
+  position:fixed;left:100px;bottom:18px;z-index:60;
+  pointer-events:auto;
+}
+#help{
+  display:none;position:fixed;inset:0;z-index:230;
+  background:rgba(3,5,8,.86);
+  align-items:center;justify-content:center;pointer-events:auto;
+}
+#helpBox{
+  width:min(760px,calc(100% - 48px));max-height:calc(100% - 72px);
+  display:flex;flex-direction:column;
+  background:rgba(10,14,19,.97);border:1px solid #1c2432;border-radius:12px;
+  box-shadow:0 30px 80px -30px #000;
+}
+#helpHead{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid #1a222d;
+  font:600 13px/1.4 ui-monospace,Consolas,monospace;color:#dbe6f5;
+}
+/* 关闭按钮统一成一个 × —— 写字占地方，而且各处的「关闭」宽度不一 */
+.xbtn{
+  flex:0 0 auto;width:26px;height:26px;padding:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font:400 19px/1 ui-monospace,Consolas,monospace;
+  color:#8fa2ba;background:transparent;border:1px solid #24303f;border-radius:6px;
+}
+.xbtn:hover{color:#ffb4a8;border-color:#5a3038;background:rgba(212,84,63,.10);}
+#helpBody{
+  overflow-y:auto;padding:14px 18px 20px;overscroll-behavior:contain;
+  font:12px/1.75 ui-monospace,Consolas,monospace;color:#b9c8db;
+}
+#helpBody h3{
+  margin:18px 0 6px;font-size:12.5px;color:#8fa6ff;letter-spacing:.04em;
+}
+#helpBody h3:first-child{margin-top:2px;}
+#helpBody p{margin:6px 0;}
+#helpBody ul{margin:6px 0;padding-left:18px;}
+#helpBody li{margin:3px 0;}
+#helpBody b{color:#dbe6f5;font-weight:600;}
+#helpBody code{color:#9fd8ff;background:rgba(111,123,255,.10);padding:1px 4px;border-radius:3px;}
+#helpBody table{border-collapse:collapse;margin:8px 0;width:100%;}
+#helpBody td,#helpBody th{
+  border-bottom:1px solid #1a222d;padding:5px 8px 5px 0;text-align:left;vertical-align:top;
+}
+#helpBody th{color:#8fa6ff;font-weight:600;padding-bottom:6px;}
+#helpBody td:first-child{white-space:nowrap;color:#dbe6f5;padding-right:14px;}
+#helpBody .dim{color:#77879c;font-size:11.5px;}
+
+
+/* ── 元素编程框 ── */
+#prog{
+  display:none;position:fixed;inset:0;z-index:210;
+  background:rgba(3,5,8,.86);
+  align-items:center;justify-content:center;pointer-events:auto;
+}
+#progBox{
+  width:min(620px,calc(100% - 40px));max-height:calc(100% - 60px);
+  display:flex;flex-direction:column;
+  background:rgba(10,14,19,.98);border:1px solid #1c2432;border-radius:12px;
+  box-shadow:0 30px 80px -30px #000;
+}
+.progHeadBtns{display:flex;align-items:center;gap:4px;}
+.chartHeadBtns{display:flex;align-items:center;gap:4px;}
+#progHead{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 14px;border-bottom:1px solid #1a222d;
+  font:600 13px/1.4 ui-monospace,Consolas,monospace;color:#dbe6f5;
+}
+
+#progTop{padding:8px 14px 0;font:11px/1.6 ui-monospace,Consolas,monospace;color:#7d8ea6;}
+#progVars{color:#8fa6ff;}
+#progSrc{
+  display:block;margin:8px 14px;padding:10px 11px;min-height:150px;resize:vertical;
+  font:12.5px/1.62 ui-monospace,Consolas,monospace;tab-size:4;
+  color:#cfe0f5;background:#080b10;border:1px solid #22303f;border-radius:8px;
+  outline:none;white-space:pre;overflow:auto;
+}
+#progSrc:focus{border-color:#3c5a86;}
+#progErr{
+  display:none;margin:0 14px 8px;padding:7px 10px;border-radius:6px;
+  font:11.5px/1.6 ui-monospace,Consolas,monospace;
+  color:#ffb4a8;background:rgba(212,84,63,.12);border:1px solid rgba(212,84,63,.35);
+  white-space:pre-wrap;
+}
+#progOut{
+  display:none;margin:0 14px 8px;padding:6px 10px;border-radius:6px;
+  font:11px/1.6 ui-monospace,Consolas,monospace;color:#8fd8a8;
+  background:rgba(86,210,111,.08);border:1px solid rgba(86,210,111,.25);
+  max-height:64px;overflow:auto;white-space:pre-wrap;
+}
+#progBtns{display:flex;gap:8px;padding:0 14px 10px;}
+#progBtns button{
+  flex:1;height:30px;cursor:pointer;border-radius:7px;
+  font:11.5px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;
+  color:#c3d3e8;background:#121a24;border:1px solid #23303f;
+}
+#progBtns button:hover{color:#eaf2ff;border-color:#3a5070;background:#17212d;}
+#progRun{color:#9fe0b4 !important;border-color:rgba(86,210,111,.4) !important;}
+#progEx{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:6px;}
+#progEx button{
+  cursor:pointer;padding:4px 9px;border-radius:6px;
+  font:11px/1.5 ui-monospace,Consolas,monospace;
+  color:#94a8c4;background:transparent;border:1px solid #223040;
+}
+#progEx button:hover{color:#dbe6f5;border-color:#3a5070;}
+
+/* 编程框：变量说明表 */
+/* 变量说明框。max-height 要装得下最长那张表（载流导线 9 行 ≈ 224px），
+   否则会一直挂着滚动条；再配上 sticky 表头，一滚就出现「表头下面压着半行」
+   的错位，看起来像没画完。宁可让它自己长高，也不要常年滚动。 */
+#progDoc{
+  margin:0 14px 6px;padding:6px 9px 8px;max-height:min(240px,34vh);overflow:auto;
+  background:#070a0e;border:1px solid #1b2530;border-radius:8px;
+  font:11px/1.55 ui-monospace,Consolas,monospace;color:#93a6bd;
+}
+#progDoc table{border-collapse:collapse;width:100%;}
+#progDoc th{
+  text-align:left;padding:2px 8px 3px 0;color:#7f93ac;font-weight:400;
+  border-bottom:1px solid #1b2530;
+}
+#progDoc td{padding:2px 8px 2px 0;vertical-align:top;}
+#progDoc tr:last-child td{padding-bottom:0;}
+#progDoc td:first-child{color:#9fd8ff;white-space:nowrap;}
+#progDoc td:last-child{color:#b6c2d2;white-space:nowrap;}
+
+/* 滚动条统一成面板那种深色细条。默认的亮白条戳在暗色框里
+   会显得框「没闭合」。 */
+#progDoc::-webkit-scrollbar,
+#progSrc::-webkit-scrollbar,
+#helpBody::-webkit-scrollbar,
+#ctx::-webkit-scrollbar{width:8px;height:8px;}
+#progDoc::-webkit-scrollbar-track,
+#progSrc::-webkit-scrollbar-track,
+#helpBody::-webkit-scrollbar-track,
+#ctx::-webkit-scrollbar-track{background:transparent;}
+#progDoc::-webkit-scrollbar-thumb,
+#progSrc::-webkit-scrollbar-thumb,
+#helpBody::-webkit-scrollbar-thumb,
+#ctx::-webkit-scrollbar-thumb{background:#22303f;border-radius:4px;}
+#progDoc::-webkit-scrollbar-thumb:hover,
+#progSrc::-webkit-scrollbar-thumb:hover,
+#helpBody::-webkit-scrollbar-thumb:hover,
+#ctx::-webkit-scrollbar-thumb:hover{background:#31445a;}
+#progBtns #progSaved{
+  display:none;align-self:center;padding-left:4px;
+  font:11px/1 ui-monospace,Consolas,monospace;color:#7fd89a;
+}
+#progBtns #progSaved.on{display:inline;}
+#progRun,#progStop,#progClear{}
+#progSave{color:#9fe0b4 !important;border-color:rgba(86,210,111,.4) !important;}
+#progDone{color:#a9c8ff !important;border-color:rgba(111,123,255,.45) !important;}
+
+/* 不保存确认 */
+#progConfirm{
+  display:none;position:absolute;inset:0;z-index:5;
+  align-items:center;justify-content:center;
+  background:rgba(4,6,9,.72);border-radius:12px;
+}
+#progConfirm.on{display:flex;}
+#progBox{position:relative;}
+#progConfirmBox{
+  width:min(320px,calc(100% - 48px));padding:16px 18px;
+  background:#0d131a;border:1px solid #2a3644;border-radius:10px;
+  box-shadow:0 20px 50px -20px #000;
+  font:12px/1.7 ui-monospace,Consolas,monospace;color:#c3d3e8;
+}
+#progConfirmBox p{margin:0 0 12px;}
+#progConfirmBox .row{display:flex;gap:8px;}
+#progConfirmBox button{
+  flex:1;height:30px;cursor:pointer;border-radius:7px;
+  font:11.5px/1 ui-monospace,Consolas,monospace;
+  color:#c3d3e8;background:#131c26;border:1px solid #26333f;
+}
+#progConfirmBox button:hover{color:#eaf2ff;border-color:#3a5070;}
+#progConfirmYes{color:#ffb4a8 !important;border-color:rgba(212,84,63,.4) !important;}
+
+/* 右键菜单里「已编程」的那个按钮，稍微亮一点 */
+#ctx button.prog-on{color:#a9c8ff;border-color:rgba(111,123,255,.42);}
+#ctx button.prog-on:hover{color:#dce8ff;border-color:rgba(111,123,255,.7);}
+
+/* ── 探针右键菜单里的多选项 ── */
+#ctx .cks{display:flex;flex-direction:column;gap:3px;margin:2px 0 6px}
+#ctx .ck{display:flex;align-items:center;gap:7px;font-size:11px;color:#c8d6de;cursor:pointer;
+        padding:2px 4px;border-radius:4px}
+#ctx .ck:hover{background:#141c26}
+#ctx .ck input{accent-color:#6f7bff;margin:0;cursor:pointer}
+
+/* ── 参数-时间图表悬浮窗 ── */
+#chartWin{
+  display:none;position:fixed;z-index:190;width:340px;
+  flex-direction:column;box-sizing:border-box;
+  background:#0a0f16;border:1px solid #24303f;border-radius:10px;
+  box-shadow:0 12px 40px rgba(0,0,0,.6);overflow:hidden;
+}
+#chartWin.on{display:flex;}
+#chartHead{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 10px;border-bottom:1px solid #1a222d;cursor:move;
+  font:600 12px/1.3 ui-monospace,Consolas,monospace;color:#dbe6f5;
+  user-select:none;touch-action:none;
+}
+#chartPick{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 2px;}
+#chartPick button{
+  flex:0 0 auto;padding:3px 8px;font-size:10px;
+  background:#101822;border:1px solid #22303f;color:#7f93a8;border-radius:5px;
+}
+#chartPick button.on{background:#16241f;border-color:#2e6b45;color:#8fe3ad;}
+#chartAxis{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:2px 8px 4px;}
+#chartAxis .axlab{font-size:10px;color:#5b6b80;margin-right:2px;}
+#chartAxis button{padding:3px 8px;font-size:10px;background:#101822;border:1px solid #22303f;color:#7f93a8;border-radius:5px;}
+#chartAxis button.on{background:#1b1a2e;border-color:#4a3f7a;color:#b9a8ff;}
+#chartCv{display:block;margin:4px 8px 8px;width:324px;}

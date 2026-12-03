@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title data-i18n="top.title"></title>
+<link rel="stylesheet" href="style.css?v=273">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="ui">
+  <div id="topbar">
+    <span id="brand">EMLAB <em data-i18n="top.sub"></em></span>
+    <span class="stat"><span data-i18n="top.charges"></span> <b id="sQ">0</b></span>
+    <span class="stat"><span data-i18n="top.particles"></span> <b id="sP">0</b></span>
+    <span class="stat">FPS <b id="sF">—</b></span>
+    <span class="probe">
+      <span class="g"><span class="k">φ</span><b id="rPhi">—</b><span class="u">V</span></span>
+      <span class="g"><span class="k">|E|</span><b id="rE">—</b><span class="u">V/m</span></span>
+      <span class="g"><span class="k">εr</span><b id="rEps">—</b></span>
+      <span class="g"><span class="k">B<sub>z</sub></span><b id="rB">—</b><span class="u">T</span></span>
+    </span>
+    <!-- 鼠标世界坐标。刻意**不放在 .probe 里**：那个读数区在 640px 以下会隐藏，
+         而坐标是要一直看得见的。 -->
+    <span class="coord">
+      <span class="g"><span class="k">x</span><b id="rX">—</b></span>
+      <span class="g"><span class="k">y</span><b id="rY">—</b></span>
+      <span class="u">mm</span>
+    </span>
+  </div>
+
+  <div id="help"><div id="helpBox">
+    <div id="helpHead"><b data-i18n="help.title"></b><button id="helpClose" class="xbtn" data-i18n-title="help.close">×</button></div>
+    <div id="helpBody"></div>
+  </div></div>
+
+  <div id="prog"><div id="progBox">
+    <div id="progHead"><b id="progTitle" data-i18n="prog.title"></b>
+      <span class="progHeadBtns">
+      <button id="progHelp" class="xbtn" data-i18n-title="prog.helpTitle">?</button>
+      <button id="progClose" class="xbtn" data-i18n-title="prog.close">×</button>
+      </span></div>
+    <div id="progTop"><span id="progVars"></span></div>
+    <div id="progDoc"></div>
+    <textarea id="progSrc" spellcheck="false" data-i18n-ph="prog.srcPh"></textarea>
+    <div id="progErr"></div>
+    <div id="progBtns">
+      <button id="progSave" data-i18n="prog.save"></button>
+      <button id="progDone" data-i18n="prog.done"></button>
+      <span id="progSaved" data-i18n="prog.saved"></span>
+    </div>
+    <div id="progEx"></div>
+    <div id="progConfirm"><div id="progConfirmBox">
+      <p data-i18n="prog.confirm"></p>
+      <div class="row">
+        <button id="progConfirmYes" data-i18n="prog.confirmYes"></button>
+        <button id="progConfirmNo" data-i18n="prog.confirmNo"></button>
+      </div>
+    </div></div>
+  </div></div>
+
+  <div id="ctx"></div>
+
+  <button id="helpBtn" data-i18n="help.btn" data-i18n-title="help.btnTitle"></button>
+  <div id="langbar" class="langbar"></div>
+
+  <div id="presetBar">
+    <button id="presetBtn"><span data-i18n="preset.menu"></span> <b>▾</b></button>
+    <div id="presetList">
+      <button data-preset="dipole" data-i18n="preset.dipole"></button>
+      <button data-preset="cage" data-i18n="preset.cage"></button>
+      <button data-preset="mirror" data-i18n="preset.mirror"></button>
+      <button data-preset="tip" data-i18n="preset.tip"></button>
+      <button data-preset="uniform" data-i18n="preset.uniform"></button>
+      <button data-preset="capacitor" data-i18n="preset.capacitor"></button>
+      <button data-preset="focus" data-i18n="preset.focus"></button>
+      <button data-preset="selector" data-i18n="preset.selector"></button>
+      <button data-preset="wire1" data-i18n="preset.wire1"></button>
+      <button data-preset="wire2" data-i18n="preset.wire2"></button>
+      <button data-preset="coil" data-i18n="preset.coil"></button>
+      <button data-preset="transformer" data-i18n="preset.transformer"></button>
+    </div>
+  </div>
+
+  <div id="panel">
+    <details class="grp" data-k="tools" open>
+      <summary data-i18n="panel.tools"></summary>
+      <div class="row">
+        <button data-tool="select" class="on" data-i18n="panel.select" data-i18n-title="panel.selectTitle"></button>
+        <button data-tool="pos" data-i18n="panel.toolPos"></button>
+        <button data-tool="neg" data-i18n="panel.toolNeg"></button>
+      </div>
+      <div class="row">
+        <button data-tool="wall" data-i18n="panel.wall"></button>
+        <button data-tool="dielectric" data-i18n="panel.dielectric"></button>
+      </div>
+      <div class="row">
+        <button data-tool="beam" data-i18n="panel.beam"></button>
+        <button data-tool="particle" data-i18n="panel.probe"></button>
+      <button data-tool="probe" data-i18n="panel.probeTool" data-i18n-title="panel.probeToolTitle"></button>
+      </div>
+      <p class="sub" data-i18n="panel.wires"></p>
+      <div class="row">
+        <button data-tool="wire-seg" data-i18n="panel.seg" data-i18n-title="panel.segTitle"></button>
+        <button data-tool="wire-line" data-i18n="panel.line" data-i18n-title="panel.lineTitle"></button>
+        <button data-tool="wire-circle" data-i18n="panel.circle" data-i18n-title="panel.circleTitle"></button>
+        <button data-tool="wire-poly" data-i18n="panel.poly" data-i18n-title="panel.polyTitle"></button>
+      </div>
+    </details>
+
+    <details class="grp" data-k="probe">
+      <summary data-i18n="panel.probe"></summary>
+      <div class="sl"><label data-i18n="panel.pcharge"></label><input id="sq" type="range" min="-5" max="5" step="0.5" value="1"><input class="num" id="nq" type="number" min="-50" max="50" step="0.5" value="1"></div>
+      <div class="sl"><label data-i18n="panel.mass"></label><input id="sm" type="range" min="1" max="400" step="1" value="1"><input class="num" id="nm" type="number" min="1" max="400" step="1" value="1"></div>
+      <div class="sl"><label data-i18n="panel.life"></label><input id="sl" type="range" min="1" max="60" step="1" value="9"><input class="num" id="nl" type="number" min="1" max="600" step="1" value="9"></div>
+      <div class="sl"><label data-i18n="panel.trail"></label><input id="st" type="range" min="0" max="240" step="10" value="80"><input class="num" id="nt" type="number" min="0" max="2000" step="10" value="80"></div>
+      <p class="note2" data-i18n="panel.probeNote"></p>
+    </details>
+
+
+    <details class="grp" data-k="show">
+      <summary data-i18n="panel.show"></summary>
+      <div class="row">
+        <button id="btnGrid" class="on" data-i18n="panel.grid"></button>
+        <button id="btnEqui" data-i18n="panel.equi"></button>
+      </div>
+      <div class="row">
+        <button id="btnArrow" data-i18n="panel.arrow"></button>
+        <button id="btnLines" data-i18n="panel.lines"></button>
+      </div>
+      <div class="row">
+        <button id="btnSigma" data-i18n="panel.sigma"></button>
+        <button id="btnBmag" data-i18n="panel.bmag"></button>
+      </div>
+      <div class="row">
+        <button id="btnEind" data-i18n="panel.eind"></button>
+        <button id="btnCdot" data-i18n="panel.cdot"></button>
+      </div>
+      <div class="row">
+        <button id="btnGlow" data-i18n="panel.glow"></button>
+      </div>
+    </details>
+
+    <div class="row"><button id="btnPause" data-i18n="panel.pause"></button></div>
+    <div class="row"><button id="btnPanelReset" data-i18n="panel.reset"></button></div>
+  </div>
+
+</div>
+
+<script src="i18n.js?v=273"></script>
+<script src="i18n.zh.js?v=273"></script>
+<script src="i18n.en.js?v=273"></script>
+<script src="i18n.ja.js?v=273"></script>
+<script src="state.js?v=273"></script>
+<script src="core.js?v=273"></script>
+  <script src="field.js?v=273"></script>
+  <script src="scale.js?v=273"></script>
+  <script src="render.js?v=273"></script>
+  <script src="sim.js?v=273"></script>
+  <script src="scenes.js?v=273"></script>
+  <script src="history.js?v=273"></script>
+  <script src="ui.js?v=273"></script>
+  <script src="input.js?v=273"></script>
+<script src="help.js?v=273"></script>
+<script src="prog.js?v=273"></script>
+<script src="chart.js?v=273"></script>
+<script src="main.js?v=273"></script>
+<script src="amr.js?v=273"></script>
+<script src="tests/checks.js?v=273"></script>
+<script>WebfunI18n.init();</script>
+</body>
+</html>
